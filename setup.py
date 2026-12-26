@@ -18,6 +18,7 @@ setup(
             "assets/icons/*.png",
             "assets/templates/*.json",
             "assets/documents/*.json",
+            "assets/export/*.html",
         ],
     },
     classifiers=[

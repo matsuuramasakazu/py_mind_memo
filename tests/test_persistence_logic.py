@@ -60,5 +60,38 @@ class TestPersistenceLogic(unittest.TestCase):
             self.assertEqual(self.handler.current_file_path, "open.json")
             self.render_callback.assert_called_once()
 
+    @patch("py_mind_memo.persistence.export_model_to_html_file")
+    @patch("tkinter.filedialog.asksaveasfilename")
+    def test_on_export_html_success_preserves_save_state(self, mock_ask, mock_export):
+        self.model.root.text = "<b>Share</b> Map"
+        self.model.is_modified = True
+        self.handler.current_file_path = "existing.json"
+        mock_ask.return_value = "Share_Map.html"
+
+        result = self.handler.on_export_html()
+
+        self.assertEqual(result, "Share_Map.html")
+        self.assertEqual(mock_ask.call_args.kwargs["defaultextension"], ".html")
+        self.assertEqual(mock_ask.call_args.kwargs["initialfile"], "Share_Map")
+        mock_export.assert_called_once_with(self.model, "Share_Map.html")
+        # エクスポートによって通常の保存状態が変わらないこと
+        self.assertEqual(self.handler.current_file_path, "existing.json")
+        self.assertTrue(self.model.is_modified)
+
+    @patch("py_mind_memo.persistence.export_model_to_html_file")
+    @patch("tkinter.filedialog.asksaveasfilename", return_value="")
+    def test_on_export_html_cancel(self, mock_ask, mock_export):
+        result = self.handler.on_export_html()
+        self.assertIsNone(result)
+        mock_export.assert_not_called()
+
+    @patch("tkinter.messagebox.showerror")
+    @patch("py_mind_memo.persistence.export_model_to_html_file", side_effect=OSError("permission denied"))
+    @patch("tkinter.filedialog.asksaveasfilename", return_value="out.html")
+    def test_on_export_html_error_shows_dialog(self, mock_ask, mock_export, mock_err):
+        result = self.handler.on_export_html()
+        self.assertIsNone(result)
+        mock_err.assert_called_once()
+
 if __name__ == '__main__':
     unittest.main()
