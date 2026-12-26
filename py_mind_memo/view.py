@@ -94,6 +94,8 @@ class MindMapView:
             bind_key("<Control-i>", self.on_insert_icon)
             bind_key("<Control-s>", self.persistence.on_save)
             bind_key("<Control-S>", self.persistence.on_save_as) # Ctrl+Shift+S
+            bind_key("<Control-e>", self.on_export_html)
+            bind_key("<Control-E>", self.on_export_html)
             bind_key("<Control-o>", self.persistence.on_open)
             bind_key("<Control-n>", self.on_new_from_template)
             bind_key("<Control-Up>", self.on_move_node_up)
@@ -976,12 +978,23 @@ class MindMapView:
         filemenu.add_command(label="Open (Ctrl+O)", command=self.persistence.on_open)
         filemenu.add_command(label="Save (Ctrl+S)", command=self.persistence.on_save)
         filemenu.add_command(label="Save As (Ctrl+Shift+S)", command=self.persistence.on_save_as)
+        filemenu.add_command(label="Export as HTML... (Ctrl+E)", command=self.on_export_html)
         filemenu.add_separator()
         filemenu.add_command(label="操作マニュアル (Ctrl+M)", command=self.on_show_manual)
         filemenu.add_separator()
         filemenu.add_command(label="Exit", command=self.on_exit)
         menubar.add_cascade(label="File", menu=filemenu)
         self.root.config(menu=menubar)
+
+    def on_export_html(self, event=None):
+        """現在のマインドマップを単一HTMLファイルとして書き出す"""
+        exported_path = self.persistence.on_export_html()
+        if exported_path:
+            self.show_status_message(
+                f"HTMLを書き出しました: {os.path.basename(exported_path)}",
+                timeout=3000,
+            )
+        return "break"
 
     def on_show_manual(self, event=None):
         """操作マニュアルをモーダルダイアログで表示する"""

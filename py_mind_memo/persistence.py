@@ -1,6 +1,8 @@
 import json
-import re
 from tkinter import filedialog, messagebox
+from typing import Optional
+
+from .html_exporter import export_model_to_html_file, sanitize_default_filename
 
 class PersistenceHandler:
     """ファイルの保存・読み込みを管理するクラス"""
@@ -17,16 +19,7 @@ class PersistenceHandler:
             return self.on_save_as(event)
 
     def on_save_as(self, event=None):
-        raw_text = self.model.root.text
-        # マークアップタグを除去 (e.g. <b>...</b>)
-        name = re.sub(r'<[^>]+>', '', raw_text)
-        # 改行、タブ、スペース、禁止文字をアンダースコアに置換
-        name = re.sub(r'[\s\\/:*?\"<>|]+', '_', name)
-        # 前後のアンダースコアを除去
-        default_name = name.strip('_')
-        
-        if len(default_name) > 20:
-            default_name = default_name[:20]
+        default_name = sanitize_default_filename(self.model.root.text)
         
         file_path = filedialog.asksaveasfilename(
             defaultextension=".json",
@@ -37,6 +30,29 @@ class PersistenceHandler:
         if file_path:
             return self._write_to_file(file_path)
         return False
+
+    def on_export_html(self, event=None) -> Optional[str]:
+        """現在のマインドマップを自己完結した単一HTMLファイルとして書き出す。
+
+        通常の保存状態 (current_file_path, is_modified, history) は変更しない。
+        """
+        default_name = sanitize_default_filename(self.model.root.text) or "mindmap"
+
+        file_path = filedialog.asksaveasfilename(
+            defaultextension=".html",
+            initialfile=default_name,
+            filetypes=[("HTML files", "*.html"), ("All files", "*.*")]
+        )
+
+        if not file_path:
+            return None
+
+        try:
+            export_model_to_html_file(self.model, file_path)
+            return file_path
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to export HTML to {file_path}: {e}")
+            return None
 
     def _write_to_file(self, file_path):
         """共通のファイル書き込み処理"""
